@@ -73,3 +73,163 @@ main {
     font-size: 55px;
     margin-bottom: 12px;
 }
+
+.hero h2 {
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+.hero p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.login-section {
+    display: grid;
+    gap: 16px;
+}
+
+.login-card {
+    background: white;
+    border-radius: 16px;
+    padding: 23px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 15px #00000008;
+}
+
+.card-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.login-card h3 {
+    font-size: 19px;
+    margin-bottom: 8px;
+}
+
+.login-card p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 18px;
+}
+
+.login-button {
+    display: block;
+    width: 100%;
+    text-align: center;
+    text-decoration: none;
+    color: white;
+    background: #2563eb;
+    padding: 13px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.driver-button {
+    background: #0f766e;
+}
+
+.login-button:active {
+    transform: scale(0.98);
+}
+
+footer {
+    text-align: center;
+    padding: 18px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+@media (min-width: 650px) {
+    .login-section {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .hero {
+        margin-bottom: 40px;
+    }
+
+    main {
+        padding: 40px 25px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo">🚚</div>
+
+        <div>
+            <h1>FleetTrack</h1>
+            <p>Smart Fleet Management System</p>
+        </div>
+    </div>
+</header>
+
+<main>
+
+    <section class="hero">
+        <div class="hero-icon">🚛</div>
+
+        <h2>Welcome to FleetTrack</h2>
+
+        <p>
+            A central platform for managing vehicles,
+            drivers, attendance and daily trips.
+        </p>
+    </section>
+
+    <section class="login-section">
+
+        <div class="login-card">
+
+            <div class="card-icon">👨‍💼</div>
+
+            <h3>Admin Access</h3>
+
+            <p>
+                Monitor all vehicles, manage driver assignments,
+                check attendance and view trip records.
+            </p>
+
+            <a href="admin-login.html" class="login-button">
+                Admin Login →
+            </a>
+
+        </div>
+
+        <div class="login-card">
+
+            <div class="card-icon">👷</div>
+
+            <h3>Driver Access</h3>
+
+            <p>
+                Start and end duty, manage trips,
+                record materials and update clearances.
+            </p>
+
+            <a href="driver-login.html"
+               class="login-button driver-button">
+                Driver Login →
+            </a>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    FleetTrack © 2026 | Fleet Management System
+</footer>
+
+</body>
+</html>
+

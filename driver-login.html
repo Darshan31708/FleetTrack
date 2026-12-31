@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetTrack | Driver Login</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: #f3f6fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 390px;
+    background: white;
+    padding: 28px 22px;
+    border-radius: 14px;
+    box-shadow: 0 5px 25px #00000010;
+}
+
+.logo {
+    text-align: center;
+    font-size: 25px;
+    font-weight: bold;
+    color: #174d7e;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #718096;
+    font-size: 13px;
+    margin-bottom: 28px;
+}
+
+h2 {
+    font-size: 19px;
+    color: #243247;
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #43536a;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d7e0eb;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 17px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #174d7e;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+}
+
+#message {
+    font-size: 13px;
+    margin-top: 15px;
+    line-height: 1.5;
+    text-align: center;
+    color: #c0392b;
+}
+
+.back {
+    display: block;
+    text-align: center;
+    margin-top: 20px;
+    color: #174d7e;
+    text-decoration: none;
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+
+    <div class="logo">🚚 FleetTrack</div>
+    <p class="subtitle">Driver Management Portal</p>
+
+    <h2>Driver Login</h2>
+
+    <form id="loginForm">
+
+        <label for="username">Username</label>
+        <input
+            type="text"
+            id="username"
+            placeholder="Enter your username"
+            autocomplete="username"
+            required
+        >
+
+        <label for="password">Password</label>
+        <input
+            type="password"
+            id="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+        >
+
+        <button type="submit" id="loginButton">
+            Login to FleetTrack
+        </button>
+
+    </form>
+
+    <p id="message"></p>
+
+    <a href="index.html" class="back">
+        ← Back to Home
+    </a>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<script>
+
+const driverAccounts = {
+    santosh: "santosh@fleettrack.invalid",
+    gautam: "gautam@fleettrack.invalid",
+    manohare: "manohare@fleettrack.invalid",
+    prabhu: "prabhu@fleettrack.invalid",
+    narayan: "narayan@fleettrack.invalid"
+};
+
+const loginForm = document.getElementById("loginForm");
+const loginButton = document.getElementById("loginButton");
+const message = document.getElementById("message");
+
+loginForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const username = document
+        .getElementById("username")
+        .value.trim()
+        .toLowerCase();
+
+    const password = document
+        .getElementById("password")
+        .value;
+
+    message.textContent = "";
+
+    const email = driverAccounts[username];
+
+    if (!email) {
+        message.textContent = "Invalid driver username.";
+        return;
+    }
+
+    loginButton.disabled = true;
+    loginButton.textContent = "Logging in...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
+
+        if (error) throw error;
+
+        const { data: profile, error: profileError } =
+            await supabaseClient
+                .from("profiles")
+                .select("id, full_name, role")
+                .eq("id", data.user.id)
+                .single();
+
+        if (profileError) throw profileError;
+
+        if (!profile || profile.role !== "driver") {
+
+            await supabaseClient.auth.signOut();
+
+            throw new Error("This account is not registered as a driver.");
+        }
+
+        window.location.replace("driver.html");
+
+    } catch (error) {
+
+        console.error("Driver login error:", error);
+
+        message.textContent =
+            error.message || "Login failed. Please try again.";
+
+        loginButton.disabled = false;
+        loginButton.textContent = "Login to FleetTrack";
+    }
+
+});
+
+</script>
+
+</body>
+</html>

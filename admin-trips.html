@@ -1,0 +1,452 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetTrack | Trip Monitoring</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f3f6fb;
+    color: #1e293b;
+    padding: 16px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+h1 {
+    font-size: 23px;
+}
+
+.subtitle {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+button, select {
+    border: 1px solid #dbe2ea;
+    border-radius: 8px;
+    padding: 10px;
+    background: white;
+    font-size: 13px;
+}
+
+button {
+    cursor: pointer;
+}
+
+.refresh {
+    background: #2563eb;
+    color: white;
+    border: none;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.stat {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 8px #00000008;
+}
+
+.stat h2 {
+    font-size: 25px;
+    margin-top: 8px;
+}
+
+.stat p {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.filters {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.filters select {
+    width: 100%;
+}
+
+.trip-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 13px;
+    box-shadow: 0 2px 8px #00000008;
+}
+
+.trip-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+}
+
+.vehicle {
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.status {
+    padding: 6px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.route {
+    margin: 15px 0;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.detail-label {
+    display: block;
+    color: #64748b;
+    font-size: 11px;
+    margin-bottom: 4px;
+}
+
+.clearances {
+    border-top: 1px solid #e5e7eb;
+    margin-top: 15px;
+    padding-top: 13px;
+    font-size: 12px;
+    line-height: 2;
+}
+
+.materials {
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.message {
+    background: white;
+    padding: 18px;
+    border-radius: 10px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
+}
+
+.error {
+    color: #b91c1c;
+}
+
+@media (min-width: 650px) {
+    .stats {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .filters {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>Trip Monitoring</h1>
+        <p class="subtitle">FleetTrack Admin Panel</p>
+    </div>
+    <button class="refresh" onclick="loadTrips()">Refresh</button>
+</header>
+
+<section class="stats">
+    <div class="stat">
+        <p>Total Trips</p>
+        <h2 id="totalTrips">0</h2>
+    </div>
+
+    <div class="stat">
+        <p>Active Trips</p>
+        <h2 id="activeTrips">0</h2>
+    </div>
+
+    <div class="stat">
+        <p>Completed Trips</p>
+        <h2 id="completedTrips">0</h2>
+    </div>
+
+    <div class="stat">
+        <p>Vehicles Used</p>
+        <h2 id="vehiclesUsed">0</h2>
+    </div>
+</section>
+
+<section class="filters">
+    <select id="vehicleFilter" onchange="renderTrips()">
+        <option value="">All Vehicles</option>
+        <option>MH20AT5970</option>
+        <option>MH20AT7478</option>
+        <option>MH04CU2462</option>
+        <option>MH05BH3843</option>
+        <option>MH20CT2784</option>
+    </select>
+
+    <select id="statusFilter" onchange="renderTrips()">
+        <option value="">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="completed">Completed</option>
+    </select>
+
+    <input
+        type="date"
+        id="dateFilter"
+        onchange="renderTrips()"
+        style="padding:10px;border:1px solid #dbe2ea;border-radius:8px;"
+    >
+</section>
+
+<h3 style="margin-bottom:12px;">Trip Records</h3>
+
+<div id="tripList" class="message">Loading trips...</div>
+
+<script>
+let allTrips = [];
+
+async function checkAdmin() {
+    const { data: { user }, error } =
+        await supabaseClient.auth.getUser();
+
+    if (error || !user) {
+        window.location.href = "admin-login.html";
+        return false;
+    }
+
+    const { data: profile, error: profileError } =
+        await supabaseClient
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+    if (profileError || !profile || profile.role !== "admin") {
+        alert("Admin access only.");
+        window.location.href = "index.html";
+        return false;
+    }
+
+    return true;
+}
+
+async function loadTrips() {
+    const list = document.getElementById("tripList");
+    list.innerHTML = "Loading trips...";
+
+    const { data, error } = await supabaseClient
+        .from("trips")
+        .select(`
+            *,
+            vehicles (
+                registration_number
+            ),
+            profiles (
+                full_name
+            )
+        `)
+        .order("started_at", { ascending: false });
+
+    if (error) {
+        list.innerHTML =
+            '<p class="error">Error loading trips: ' +
+            escapeHTML(error.message) + '</p>';
+        return;
+    }
+
+    allTrips = data || [];
+
+    document.getElementById("totalTrips").textContent =
+        allTrips.length;
+
+    document.getElementById("activeTrips").textContent =
+        allTrips.filter(t => t.trip_status === "active").length;
+
+    document.getElementById("completedTrips").textContent =
+        allTrips.filter(t => t.trip_status === "completed").length;
+
+    document.getElementById("vehiclesUsed").textContent =
+        new Set(allTrips.map(t => t.vehicle_id)).size;
+
+    renderTrips();
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function formatTime(value) {
+    if (!value) return "Not recorded";
+
+    return new Date(value).toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
+}
+
+function clearanceLabel(value) {
+    if (value === "completed") return "Completed";
+    if (value === "not_applicable") return "Not applicable";
+    return "Pending";
+}
+
+function renderTrips() {
+    const list = document.getElementById("tripList");
+
+    const vehicle = document.getElementById("vehicleFilter").value;
+    const status = document.getElementById("statusFilter").value;
+    const date = document.getElementById("dateFilter").value;
+
+    const filtered = allTrips.filter(trip => {
+        const tripVehicle =
+            trip.vehicles?.registration_number || "";
+
+        const vehicleMatch =
+            !vehicle || tripVehicle === vehicle;
+
+        const statusMatch =
+            !status || trip.trip_status === status;
+
+        const tripDate = trip.started_at
+            ? new Date(trip.started_at).toLocaleDateString("en-CA")
+            : "";
+
+        const dateMatch = !date || tripDate === date;
+
+        return vehicleMatch && statusMatch && dateMatch;
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML =
+            '<div class="message">No trips found for these filters.</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(trip => {
+        const materials = Array.isArray(trip.materials)
+            ? trip.materials
+            : [];
+
+        const materialHTML = materials.length
+            ? materials.map(item =>
+                `<div>${escapeHTML(item.name)}: ${escapeHTML(item.quantity)}</div>`
+              ).join("")
+            : "No materials recorded";
+
+        return `
+        <article class="trip-card">
+
+            <div class="trip-top">
+                <div class="vehicle">
+                    ${escapeHTML(trip.vehicles?.registration_number || "Vehicle unavailable")}
+                </div>
+                <span class="status">
+                    ${escapeHTML(trip.trip_status)}
+                </span>
+            </div>
+
+            <div style="margin-top:7px;font-size:13px;color:#64748b;">
+                Driver: ${escapeHTML(trip.profiles?.full_name || "Unknown")}
+            </div>
+
+            <div class="route">
+                ${escapeHTML(trip.source_company || "Not recorded")}
+                → 
+                ${escapeHTML(trip.destination_company || trip.destination || "Not recorded")}
+            </div>
+
+            <div class="details">
+                <div>
+                    <span class="detail-label">Trip Started</span>
+                    ${formatTime(trip.started_at)}
+                </div>
+
+                <div>
+                    <span class="detail-label">Trip Completed</span>
+                    ${formatTime(trip.completed_at)}
+                </div>
+
+                <div>
+                    <span class="detail-label">Expected Duration</span>
+                    ${escapeHTML(trip.expected_duration_minutes ?? "Not set")} minutes
+                </div>
+
+                <div>
+                    <span class="detail-label">Actual Duration</span>
+                    ${trip.total_duration_minutes == null
+                        ? "Not completed"
+                        : escapeHTML(trip.total_duration_minutes) + " minutes"}
+                </div>
+            </div>
+
+            <div class="materials">
+                <strong>Materials</strong>
+                ${materialHTML}
+            </div>
+
+            <div class="clearances">
+                <strong>Clearances</strong><br>
+                Paper: ${clearanceLabel(trip.paper_clearance_status)}<br>
+                Security: ${clearanceLabel(trip.security_clearance_status)}<br>
+                Gate Exit: ${clearanceLabel(trip.gate_exit_clearance_status)}
+            </div>
+
+        </article>
+        `;
+    }).join("");
+}
+
+(async function init() {
+    const allowed = await checkAdmin();
+
+    if (!allowed) return;
+
+    await loadTrips();
+})();
+</script>
+
+</body>
+</html>

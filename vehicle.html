@@ -1,0 +1,751 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetTrack | Vehicle Details</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f3f6fa;
+    color: #243247;
+}
+
+.header {
+    background: #174d7e;
+    color: white;
+    padding: 17px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    font-size: 19px;
+    font-weight: bold;
+}
+
+.admin-label {
+    font-size: 11px;
+    background: #ffffff25;
+    padding: 7px 10px;
+    border-radius: 6px;
+}
+
+.container {
+    width: 100%;
+    max-width: 900px;
+    margin: auto;
+    padding: 18px;
+}
+
+.back {
+    display: inline-block;
+    color: #174d7e;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.vehicle-heading {
+    margin-bottom: 20px;
+}
+
+.vehicle-heading h1 {
+    font-size: 25px;
+    margin-bottom: 6px;
+}
+
+.vehicle-heading p {
+    color: #718096;
+    font-size: 13px;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 15px;
+}
+
+.card {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 8px #00000008;
+}
+
+.card h2 {
+    font-size: 16px;
+    margin-bottom: 17px;
+    color: #174d7e;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #edf0f4;
+    font-size: 13px;
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    color: #718096;
+}
+
+.info-value {
+    font-weight: bold;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.status {
+    background: #e8f5ed;
+    color: #27804b;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+}
+
+select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d7e0eb;
+    border-radius: 8px;
+    margin-top: 12px;
+    margin-bottom: 13px;
+    font-size: 14px;
+    background: white;
+}
+
+button {
+    border: none;
+    padding: 13px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.primary-btn {
+    width: 100%;
+    background: #174d7e;
+    color: white;
+}
+
+.empty {
+    background: #f7f9fc;
+    border: 1px dashed #ccd6e2;
+    padding: 16px;
+    border-radius: 9px;
+    color: #718096;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.message {
+    font-size: 13px;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    color: #718096;
+    line-height: 1.5;
+}
+
+.trip-item {
+    border-bottom: 1px solid #edf0f4;
+    padding: 13px 0;
+}
+
+.trip-item:last-child {
+    border-bottom: none;
+}
+
+.trip-item h3 {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.trip-item p {
+    font-size: 12px;
+    color: #718096;
+    margin-top: 5px;
+}
+
+.footer {
+    text-align: center;
+    color: #8a96a6;
+    font-size: 12px;
+    padding: 25px 10px;
+}
+
+.notice {
+    font-size: 12px;
+    color: #718096;
+    line-height: 1.5;
+    margin-top: 10px;
+}
+
+@media (min-width: 600px) {
+    .details-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+    <div class="logo">🚚 FleetTrack</div>
+    <div class="admin-label">ADMIN PANEL</div>
+</header>
+
+<main class="container">
+
+    <a href="admin.html" class="back">
+        ← Back to My Vehicles
+    </a>
+
+    <section class="vehicle-heading">
+        <h1 id="vehicleNumber">Loading vehicle...</h1>
+        <p>Tata Ace | Vehicle Profile</p>
+    </section>
+
+    <div id="pageMessage" class="message">
+        Loading vehicle information...
+    </div>
+
+    <div class="details-grid">
+
+        <section class="card">
+            <h2>Vehicle Information</h2>
+
+            <div class="info-row">
+                <span class="info-label">Registration</span>
+                <span class="info-value" id="registration">--</span>
+            </div>
+
+            <div class="info-row">
+                <span class="info-label">Vehicle type</span>
+                <span class="info-value" id="vehicleType">--</span>
+            </div>
+
+            <div class="info-row">
+                <span class="info-label">Current status</span>
+                <span class="info-value" id="vehicleStatus">--</span>
+            </div>
+
+            <div class="info-row">
+                <span class="info-label">GPS tracking</span>
+                <span class="info-value">Not connected</span>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Driver Assignment</h2>
+
+            <p class="info-label" style="font-size:13px;">
+                Current assigned driver:
+            </p>
+
+            <p id="currentDriver" style="font-weight:bold;margin-top:8px;">
+                Loading...
+            </p>
+
+            <select id="driverSelect" disabled>
+                <option value="">Loading drivers...</option>
+            </select>
+
+            <button class="primary-btn" id="saveDriverButton" disabled>
+                Save Driver Assignment
+            </button>
+
+            <p class="notice" id="assignmentMessage">
+                Loading assignment...
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>Current Trip</h2>
+            <div id="currentTrip" class="empty">
+                Loading trip information...
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Today's Activity</h2>
+
+            <div class="info-row">
+                <span class="info-label">Driver arrival</span>
+                <span class="info-value" id="arrivalTime">No data</span>
+            </div>
+
+            <div class="info-row">
+                <span class="info-label">Completed trips</span>
+                <span class="info-value" id="completedTrips">0</span>
+            </div>
+
+            <div class="info-row">
+                <span class="info-label">Driver departure</span>
+                <span class="info-value" id="departureTime">No data</span>
+            </div>
+        </section>
+
+    </div>
+
+    <section class="card">
+        <h2>Previous Trip History</h2>
+        <div id="tripHistory" class="empty">
+            Loading trip history...
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Materials & Documentation</h2>
+
+        <div class="empty">
+            Material quantities, gate passes, paper clearance
+            and security clearance will appear here after
+            the driver trip workflow is implemented.
+        </div>
+    </section>
+
+</main>
+
+<div class="footer">
+    FleetTrack Vehicle Monitoring System
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<script>
+
+const params = new URLSearchParams(window.location.search);
+const registrationNumber = params.get("vehicle");
+
+const vehicleNumber = document.getElementById("vehicleNumber");
+const registration = document.getElementById("registration");
+const vehicleType = document.getElementById("vehicleType");
+const vehicleStatus = document.getElementById("vehicleStatus");
+const currentDriver = document.getElementById("currentDriver");
+const driverSelect = document.getElementById("driverSelect");
+const saveDriverButton = document.getElementById("saveDriverButton");
+const assignmentMessage = document.getElementById("assignmentMessage");
+const pageMessage = document.getElementById("pageMessage");
+
+let currentVehicle = null;
+let currentAssignment = null;
+let availableDrivers = [];
+
+function showPageMessage(message) {
+    pageMessage.textContent = message;
+    pageMessage.style.display = "block";
+}
+
+function formatDate(value) {
+    if (!value) return "Not recorded";
+
+    return new Date(value).toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
+}
+
+async function loadVehicle() {
+
+    const { data, error } = await supabaseClient
+        .from("vehicles")
+        .select("id, registration_number, vehicle_type, current_status")
+        .eq("registration_number", registrationNumber)
+        .single();
+
+    if (error) throw error;
+
+    currentVehicle = data;
+
+    vehicleNumber.textContent = data.registration_number;
+    registration.textContent = data.registration_number;
+    vehicleType.textContent = data.vehicle_type || "Tata Ace";
+    vehicleStatus.textContent = data.current_status || "Unknown";
+}
+
+async function loadDrivers() {
+
+    driverSelect.disabled = true;
+    saveDriverButton.disabled = true;
+
+    driverSelect.innerHTML =
+        '<option value="">Fetching drivers...</option>';
+
+    assignmentMessage.textContent = "Connecting to driver records...";
+
+    try {
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("id, full_name")
+            .eq("role", "driver")
+            .order("full_name");
+
+        if (error) throw error;
+
+        availableDrivers = data || [];
+
+        driverSelect.innerHTML =
+            '<option value="">Select Driver</option>';
+
+        if (availableDrivers.length === 0) {
+
+            driverSelect.innerHTML =
+                '<option value="">No drivers found</option>';
+
+            assignmentMessage.textContent =
+                "Supabase returned no driver profiles. Check the profiles table and role values.";
+
+            return;
+        }
+
+        availableDrivers.forEach(driver => {
+
+            const option = document.createElement("option");
+
+            option.value = driver.id;
+            option.textContent = driver.full_name || "Unnamed driver";
+
+            driverSelect.appendChild(option);
+        });
+
+        driverSelect.disabled = false;
+        saveDriverButton.disabled = false;
+
+        assignmentMessage.textContent =
+            availableDrivers.length + " drivers loaded successfully.";
+
+    } catch (error) {
+
+        console.error("Driver loading error:", error);
+
+        driverSelect.innerHTML =
+            '<option value="">Failed to load drivers</option>';
+
+        assignmentMessage.textContent =
+            "Driver loading error: " + error.message;
+    }
+}
+
+async function loadAssignment() {
+
+    const { data, error } = await supabaseClient
+        .from("vehicle_assignments")
+        .select("id, driver_id, assigned_at")
+        .eq("vehicle_id", currentVehicle.id)
+        .is("ended_at", null)
+        .maybeSingle();
+
+    if (error) throw error;
+
+    currentAssignment = data;
+
+    if (data) {
+
+        const driver = availableDrivers.find(
+            item => item.id === data.driver_id
+        );
+
+        currentDriver.textContent =
+            driver ? driver.full_name : "Driver profile unavailable";
+
+        driverSelect.value = data.driver_id;
+
+        assignmentMessage.textContent =
+            "Assigned since: " + formatDate(data.assigned_at);
+
+    } else {
+
+        currentDriver.textContent = "Not assigned";
+        driverSelect.value = "";
+
+        assignmentMessage.textContent =
+            "No active driver assignment found.";
+    }
+}
+
+async function saveDriver() {
+
+    const selectedDriverId = driverSelect.value;
+
+    if (!selectedDriverId) {
+        alert("Please select a driver.");
+        return;
+    }
+
+    if (
+        currentAssignment &&
+        currentAssignment.driver_id === selectedDriverId
+    ) {
+        alert("This driver is already assigned to this vehicle.");
+        return;
+    }
+
+    saveDriverButton.disabled = true;
+    saveDriverButton.textContent = "Saving...";
+
+    try {
+
+        const { data: existing, error: checkError } =
+            await supabaseClient
+                .from("vehicle_assignments")
+                .select("vehicle_id")
+                .eq("driver_id", selectedDriverId)
+                .is("ended_at", null)
+                .maybeSingle();
+
+        if (checkError) throw checkError;
+
+        if (
+            existing &&
+            existing.vehicle_id !== currentVehicle.id
+        ) {
+            throw new Error(
+                "This driver is already assigned to another vehicle."
+            );
+        }
+
+        if (currentAssignment) {
+
+            const { error: endError } =
+                await supabaseClient
+                    .from("vehicle_assignments")
+                    .update({
+                        ended_at: new Date().toISOString()
+                    })
+                    .eq("id", currentAssignment.id)
+                    .is("ended_at", null);
+
+            if (endError) throw endError;
+        }
+
+        const { error: insertError } =
+            await supabaseClient
+                .from("vehicle_assignments")
+                .insert({
+                    vehicle_id: currentVehicle.id,
+                    driver_id: selectedDriverId
+                });
+
+        if (insertError) throw insertError;
+
+        await loadAssignment();
+
+        alert("Driver assignment updated successfully!");
+
+    } catch (error) {
+
+        console.error("Assignment error:", error);
+
+        assignmentMessage.textContent =
+            "Assignment failed: " + error.message;
+
+        alert("Could not update assignment: " + error.message);
+
+        try {
+            await loadAssignment();
+        } catch (refreshError) {
+            console.error("Assignment refresh error:", refreshError);
+        }
+
+    } finally {
+
+        saveDriverButton.disabled = availableDrivers.length === 0;
+        saveDriverButton.textContent = "Save Driver Assignment";
+    }
+}
+
+async function loadTrips() {
+
+    const { data, error } = await supabaseClient
+        .from("trips")
+        .select("*")
+        .eq("vehicle_id", currentVehicle.id)
+        .order("started_at", { ascending: false });
+
+    if (error) throw error;
+
+    const trips = data || [];
+
+    const active = trips.find(trip =>
+        trip.started_at && !trip.completed_at
+    );
+
+    const currentTripElement =
+        document.getElementById("currentTrip");
+
+    if (active) {
+
+        currentTripElement.className = "";
+        currentTripElement.innerHTML = "";
+
+        const heading = document.createElement("h3");
+        heading.textContent = active.destination || "Destination not entered";
+
+        const start = document.createElement("p");
+        start.textContent = "Started: " + formatDate(active.started_at);
+
+        const expected = document.createElement("p");
+        expected.textContent =
+            "Expected duration: " +
+            (active.expected_duration_minutes || "Not entered") +
+            " minutes";
+
+        currentTripElement.appendChild(heading);
+        currentTripElement.appendChild(start);
+        currentTripElement.appendChild(expected);
+
+    } else {
+
+        currentTripElement.className = "empty";
+        currentTripElement.textContent = "No active trip currently.";
+    }
+
+    const history = trips.filter(trip => trip.completed_at);
+
+    const historyElement = document.getElementById("tripHistory");
+
+    if (history.length === 0) {
+
+        historyElement.className = "empty";
+        historyElement.textContent = "No completed trips recorded yet.";
+
+    } else {
+
+        historyElement.className = "";
+        historyElement.innerHTML = "";
+
+        history.forEach(trip => {
+
+            const item = document.createElement("div");
+            item.className = "trip-item";
+
+            const heading = document.createElement("h3");
+            heading.textContent =
+                trip.destination || "Unknown destination";
+
+            const started = document.createElement("p");
+            started.textContent =
+                "Started: " + formatDate(trip.started_at);
+
+            const completed = document.createElement("p");
+            completed.textContent =
+                "Completed: " + formatDate(trip.completed_at);
+
+            item.appendChild(heading);
+            item.appendChild(started);
+            item.appendChild(completed);
+
+            historyElement.appendChild(item);
+        });
+    }
+
+    const today = new Date().toLocaleDateString("en-CA");
+
+    const completedToday = trips.filter(trip =>
+        trip.completed_at &&
+        new Date(trip.completed_at).toLocaleDateString("en-CA") === today
+    ).length;
+
+    document.getElementById("completedTrips").textContent =
+        completedToday;
+}
+
+async function loadVehiclePage() {
+
+    try {
+
+        if (!registrationNumber) {
+            throw new Error("Vehicle registration is missing from the URL.");
+        }
+
+        if (typeof supabaseClient === "undefined") {
+            throw new Error(
+                "Supabase client not found. Check supabase-config.js."
+            );
+        }
+
+        const { data: { session }, error: sessionError } =
+            await supabaseClient.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!session) {
+            window.location.replace("admin-login.html");
+            return;
+        }
+
+        const { data: profile, error: profileError } =
+            await supabaseClient
+                .from("profiles")
+                .select("role")
+                .eq("id", session.user.id)
+                .single();
+
+        if (profileError) throw profileError;
+
+        if (!profile || profile.role !== "admin") {
+            await supabaseClient.auth.signOut();
+            window.location.replace("admin-login.html");
+            return;
+        }
+
+        await loadVehicle();
+
+        await loadDrivers();
+
+        if (availableDrivers.length > 0) {
+            await loadAssignment();
+        } else {
+            currentDriver.textContent = "Could not load driver";
+        }
+
+        await loadTrips();
+
+        pageMessage.style.display = "none";
+
+    } catch (error) {
+
+        console.error("Vehicle page error:", error);
+
+        showPageMessage(
+            "Could not load vehicle information: " + error.message
+        );
+    }
+}
+
+saveDriverButton.addEventListener("click", saveDriver);
+
+loadVehiclePage();
+
+</script>
+
+</body>
+</html>

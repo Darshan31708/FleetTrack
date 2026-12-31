@@ -1,0 +1,506 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetTrack | Driver Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f3f6fb;
+    color: #1e293b;
+    padding: 18px;
+}
+
+.container {
+    max-width: 600px;
+    margin: auto;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.logo {
+    font-size: 23px;
+    font-weight: bold;
+    color: #174ea6;
+}
+
+.logout {
+    border: none;
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.welcome {
+    margin-bottom: 20px;
+}
+
+.welcome h2 {
+    font-size: 23px;
+    margin-bottom: 6px;
+}
+
+.muted {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.card {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+.card h3 {
+    margin-bottom: 16px;
+    font-size: 17px;
+}
+
+.vehicle-number {
+    font-size: 22px;
+    font-weight: bold;
+    color: #174ea6;
+    margin-bottom: 8px;
+}
+
+.info {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 14px;
+}
+
+.info:last-child {
+    border-bottom: none;
+}
+
+.info span:first-child {
+    color: #64748b;
+}
+
+.info span:last-child {
+    font-weight: bold;
+    text-align: right;
+}
+
+.status {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.status.on {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status.done {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: bold;
+    margin-top: 14px;
+}
+
+.start {
+    background: #16a34a;
+    color: white;
+}
+
+.end {
+    background: #dc2626;
+    color: white;
+}
+
+.btn:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+}
+
+.message {
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 13px;
+    display: none;
+    overflow-wrap: anywhere;
+}
+
+.trip-link {
+    display: block;
+    text-align: center;
+    background: #174ea6;
+    color: white;
+    text-decoration: none;
+    padding: 14px;
+    border-radius: 9px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    margin: 25px 0 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div class="logo">FleetTrack</div>
+        <button class="logout" id="logoutBtn">Logout</button>
+    </div>
+
+    <div class="welcome">
+        <h2>Welcome, <span id="driverName">Loading...</span></h2>
+        <p class="muted">Your driver dashboard</p>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <div class="card">
+        <h3>My Vehicle</h3>
+
+        <div class="vehicle-number" id="vehicleNumber">
+            Loading vehicle...
+        </div>
+
+        <div class="info">
+            <span>Vehicle Type</span>
+            <span id="vehicleType">Loading...</span>
+        </div>
+
+        <div class="info">
+            <span>Assignment Status</span>
+            <span id="assignmentStatus">Loading...</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Today's Duty</h3>
+
+        <div style="margin-bottom:16px">
+            <span class="status" id="dutyStatus">Loading...</span>
+        </div>
+
+        <div class="info">
+            <span>Arrival Time</span>
+            <span id="arrivalTime">--</span>
+        </div>
+
+        <div class="info">
+            <span>Departure Time</span>
+            <span id="departureTime">--</span>
+        </div>
+
+        <button class="btn start" id="startDutyBtn" disabled>
+            Start Duty
+        </button>
+
+        <button class="btn end" id="endDutyBtn" disabled>
+            End Duty
+        </button>
+    </div>
+
+    <div class="card">
+        <h3>Trip Management</h3>
+        <p class="muted">
+            Manage your daily trips, company details, materials
+            and clearance information.
+        </p>
+
+        <a href="trips.html" class="trip-link">
+            Open Trip Management
+        </a>
+    </div>
+
+    <div class="footer">
+        FleetTrack Driver Portal
+    </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let currentAttendance = null;
+
+function showMessage(message) {
+    const box = $("message");
+    box.textContent = message;
+    box.style.display = "block";
+}
+
+function hideMessage() {
+    $("message").style.display = "none";
+}
+
+function formatTime(value) {
+    if (!value) return "--";
+
+    return new Date(value).toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+    });
+}
+
+function todayDate() {
+    const now = new Date();
+
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+function setDutyUI(record) {
+    currentAttendance = record;
+
+    $("arrivalTime").textContent =
+        record ? formatTime(record.arrival_time) : "--";
+
+    $("departureTime").textContent =
+        record ? formatTime(record.departure_time) : "--";
+
+    if (!record) {
+        $("dutyStatus").textContent = "Not Started";
+        $("dutyStatus").className = "status";
+
+        $("startDutyBtn").disabled = false;
+        $("endDutyBtn").disabled = true;
+
+    } else if (!record.departure_time) {
+        $("dutyStatus").textContent = "On Duty";
+        $("dutyStatus").className = "status on";
+
+        $("startDutyBtn").disabled = true;
+        $("endDutyBtn").disabled = false;
+
+    } else {
+        $("dutyStatus").textContent = "Duty Completed";
+        $("dutyStatus").className = "status done";
+
+        $("startDutyBtn").disabled = true;
+        $("endDutyBtn").disabled = true;
+    }
+}
+
+async function loadDriverDashboard() {
+    try {
+        hideMessage();
+
+        const {
+            data: { user },
+            error: authError
+        } = await supabaseClient.auth.getUser();
+
+        if (authError || !user) {
+            window.location.href = "driver-login.html";
+            return;
+        }
+
+        currentUser = user;
+
+        // Load driver profile
+        const { data: profile, error: profileError } =
+            await supabaseClient
+                .from("profiles")
+                .select("id, full_name, role")
+                .eq("id", user.id)
+                .single();
+
+        if (profileError) throw profileError;
+
+        if (profile.role !== "driver") {
+            throw new Error("This account is not registered as a driver.");
+        }
+
+        $("driverName").textContent = profile.full_name;
+
+        // Load current vehicle assignment
+        const { data: assignment, error: assignmentError } =
+            await supabaseClient
+                .from("vehicle_assignments")
+                .select(`
+                    id,
+                    assigned_at,
+                    vehicles (
+                        registration_number,
+                        vehicle_type
+                    )
+                `)
+                .eq("driver_id", user.id)
+                .is("ended_at", null)
+                .maybeSingle();
+
+        if (assignmentError) throw assignmentError;
+
+        if (assignment && assignment.vehicles) {
+            $("vehicleNumber").textContent =
+                assignment.vehicles.registration_number;
+
+            $("vehicleType").textContent =
+                assignment.vehicles.vehicle_type || "Tata Ace";
+
+            $("assignmentStatus").textContent = "Assigned";
+
+        } else {
+            $("vehicleNumber").textContent = "No vehicle assigned";
+            $("vehicleType").textContent = "--";
+            $("assignmentStatus").textContent = "Not Assigned";
+        }
+
+        // Load today's attendance
+        const { data: attendance, error: attendanceError } =
+            await supabaseClient
+                .from("attendance")
+                .select("*")
+                .eq("driver_id", user.id)
+                .eq("attendance_date", todayDate())
+                .maybeSingle();
+
+        if (attendanceError) throw attendanceError;
+
+        setDutyUI(attendance);
+
+        showMessage("Driver dashboard loaded successfully.");
+
+    } catch (error) {
+        console.error("Dashboard error:", error);
+
+        showMessage(
+            "Error: " + (error.message || "Unable to load dashboard.")
+        );
+
+        $("startDutyBtn").disabled = true;
+        $("endDutyBtn").disabled = true;
+    }
+}
+
+// Start duty
+$("startDutyBtn").addEventListener("click", async function() {
+    try {
+        this.disabled = true;
+        hideMessage();
+
+        if (!currentUser) {
+            throw new Error("Please log in again.");
+        }
+
+        const { data, error } = await supabaseClient
+            .from("attendance")
+            .insert({
+                driver_id: currentUser.id,
+                attendance_date: todayDate(),
+                arrival_time: new Date().toISOString()
+            })
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        setDutyUI(data);
+        showMessage("Duty started successfully.");
+
+    } catch (error) {
+        console.error("Start duty error:", error);
+        showMessage("Start Duty Error: " + error.message);
+
+        await loadDriverDashboard();
+    }
+});
+
+// End duty
+$("endDutyBtn").addEventListener("click", async function() {
+    try {
+        this.disabled = true;
+        hideMessage();
+
+        if (!currentAttendance) {
+            throw new Error("No active duty record found.");
+        }
+
+        const { data, error } = await supabaseClient
+            .from("attendance")
+            .update({
+                departure_time: new Date().toISOString()
+            })
+            .eq("id", currentAttendance.id)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        setDutyUI(data);
+        showMessage("Duty completed successfully.");
+
+    } catch (error) {
+        console.error("End duty error:", error);
+        showMessage("End Duty Error: " + error.message);
+
+        await loadDriverDashboard();
+    }
+});
+
+// Logout
+$("logoutBtn").addEventListener("click", async function() {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        showMessage("Logout Error: " + error.message);
+        return;
+    }
+
+    window.location.href = "driver-login.html";
+});
+
+// Start dashboard
+loadDriverDashboard();
+</script>
+
+</body>
+</html>

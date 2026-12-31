@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetTrack | Admin Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f3f6fb;
+    color: #1e293b;
+    padding: 16px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+h1 {
+    font-size: 24px;
+}
+
+.subtitle {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+button {
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.logout {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.section-title {
+    font-size: 18px;
+    margin: 22px 0 13px;
+}
+
+.navigation {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.nav-card {
+    background: white;
+    padding: 17px 13px;
+    border-radius: 12px;
+    border: 1px solid #e5eaf1;
+    cursor: pointer;
+    text-decoration: none;
+    color: #1e293b;
+    min-height: 100px;
+}
+
+.nav-icon {
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+.nav-card h3 {
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.nav-card p {
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.vehicle-list {
+    display: grid;
+    gap: 13px;
+}
+
+.vehicle-card {
+    background: white;
+    border-radius: 12px;
+    padding: 17px;
+    border: 1px solid #e5eaf1;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.vehicle-card:active {
+    transform: scale(0.98);
+}
+
+.vehicle-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.vehicle-number {
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.status {
+    font-size: 11px;
+    padding: 6px 9px;
+    border-radius: 20px;
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.vehicle-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 15px;
+    font-size: 13px;
+}
+
+.info-label {
+    display: block;
+    color: #64748b;
+    font-size: 11px;
+    margin-bottom: 5px;
+}
+
+.driver-name {
+    font-weight: bold;
+}
+
+.message {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.error {
+    color: #b91c1c;
+}
+
+.refresh {
+    background: #2563eb;
+    color: white;
+    margin-top: 13px;
+}
+
+@media (min-width: 650px) {
+    body {
+        max-width: 1000px;
+        margin: auto;
+        padding: 25px;
+    }
+
+    .navigation {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .vehicle-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>FleetTrack</h1>
+        <p class="subtitle">Admin Dashboard</p>
+    </div>
+
+    <button class="logout" onclick="logout()">
+        Logout
+    </button>
+</header>
+
+<h2 style="font-size:17px;">Welcome, Admin</h2>
+<p class="subtitle">Manage and monitor your fleet.</p>
+
+<h2 class="section-title">Management</h2>
+
+<section class="navigation">
+
+    <a class="nav-card" href="admin-attendance.html">
+        <div class="nav-icon">📋</div>
+        <h3>Attendance</h3>
+        <p>Today's attendance and driver history</p>
+    </a>
+
+    <a class="nav-card" href="admin-trips.html">
+        <div class="nav-icon">🚚</div>
+        <h3>Trip Monitoring</h3>
+        <p>Active and completed trip records</p>
+    </a>
+
+    <a class="nav-card" href="admin.html">
+        <div class="nav-icon">🚗</div>
+        <h3>Vehicles</h3>
+        <p>Vehicle details and assignments</p>
+    </a>
+
+    <a class="nav-card" href="admin.html">
+        <div class="nav-icon">👥</div>
+        <h3>Drivers</h3>
+        <p>View drivers through vehicle assignments</p>
+    </a>
+
+</section>
+
+<h2 class="section-title">Your Vehicles</h2>
+
+<div id="vehicleList" class="message">
+    Loading vehicles...
+</div>
+
+<button class="refresh" onclick="loadVehicles()">
+    Refresh Vehicles
+</button>
+
+<script>
+let vehiclesData = [];
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+async function checkAdmin() {
+    const {
+        data: { user },
+        error
+    } = await supabaseClient.auth.getUser();
+
+    if (error || !user) {
+        window.location.href = "admin-login.html";
+        return false;
+    }
+
+    const { data: profile, error: profileError } =
+        await supabaseClient
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+    if (profileError || !profile || profile.role !== "admin") {
+        alert("Admin access only.");
+        window.location.href = "index.html";
+        return false;
+    }
+
+    return true;
+}
+
+async function loadVehicles() {
+    const list = document.getElementById("vehicleList");
+
+    list.innerHTML = "Loading vehicles...";
+
+    try {
+        const { data: vehicles, error: vehicleError } =
+            await supabaseClient
+            .from("vehicles")
+            .select("*")
+            .order("registration_number");
+
+        if (vehicleError) throw vehicleError;
+
+        const { data: assignments, error: assignmentError } =
+            await supabaseClient
+            .from("vehicle_assignments")
+            .select("vehicle_id, driver_id")
+            .is("ended_at", null);
+
+        if (assignmentError) throw assignmentError;
+
+        const { data: profiles, error: profileError } =
+            await supabaseClient
+            .from("profiles")
+            .select("id, full_name")
+            .eq("role", "driver");
+
+        if (profileError) throw profileError;
+
+        vehiclesData = (vehicles || []).map(vehicle => {
+            const assignment = (assignments || []).find(
+                item => item.vehicle_id === vehicle.id
+            );
+
+            const driver = assignment
+                ? (profiles || []).find(
+                    person => person.id === assignment.driver_id
+                )
+                : null;
+
+            return {
+                ...vehicle,
+                driverName: driver?.full_name || "Not Assigned"
+            };
+        });
+
+        renderVehicles();
+
+    } catch (error) {
+        list.innerHTML =
+            '<div class="error">Unable to load vehicles: ' +
+            escapeHTML(error.message) + '</div>';
+    }
+}
+
+function renderVehicles() {
+    const list = document.getElementById("vehicleList");
+
+    if (!vehiclesData.length) {
+        list.innerHTML = "No vehicles found.";
+        return;
+    }
+
+    list.className = "vehicle-list";
+
+    list.innerHTML = vehiclesData.map(vehicle => `
+        <div class="vehicle-card"
+             onclick="openVehicle('${encodeURIComponent(vehicle.registration_number)}')">
+
+            <div class="vehicle-top">
+                <div class="vehicle-number">
+                    ${escapeHTML(vehicle.registration_number)}
+                </div>
+
+                <span class="status">
+                    ${escapeHTML(vehicle.current_status || "Status unavailable")}
+                </span>
+            </div>
+
+            <div class="vehicle-info">
+                <div>
+                    <span class="info-label">Vehicle Type</span>
+                    ${escapeHTML(vehicle.vehicle_type || "Tata Ace")}
+                </div>
+
+                <div>
+                    <span class="info-label">Assigned Driver</span>
+                    <span class="driver-name">
+                        ${escapeHTML(vehicle.driverName)}
+                    </span>
+                </div>
+            </div>
+
+            <p style="font-size:11px;color:#2563eb;margin-top:15px;">
+                View vehicle details →
+            </p>
+
+        </div>
+    `).join("");
+}
+
+function openVehicle(registration) {
+    window.location.href =
+        "vehicle.html?vehicle=" + registration;
+}
+
+async function logout() {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        alert("Logout failed: " + error.message);
+        return;
+    }
+
+    window.location.href = "admin-login.html";
+}
+
+(async function init() {
+    const allowed = await checkAdmin();
+
+    if (!allowed) return;
+
+    await loadVehicles();
+})();
+</script>
+
+</body>
+</html>
+

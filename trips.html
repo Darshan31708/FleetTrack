@@ -1,0 +1,563 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetTrack - Trip Management</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#f3f6fb;color:#1e293b;padding:16px}
+.container{max-width:650px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.logo{font-size:23px;font-weight:bold;color:#174ea6}
+a{color:#174ea6;text-decoration:none;font-weight:bold}
+.card{background:white;padding:19px;border-radius:14px;margin-bottom:16px;box-shadow:0 3px 12px #0000000b}
+h2{font-size:21px;margin-bottom:7px}
+h3{font-size:17px;margin-bottom:14px}
+.muted{font-size:13px;color:#64748b;line-height:1.5}
+.info{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #edf0f5;font-size:13px}
+.info:last-child{border:0}
+.info span:last-child{font-weight:bold;text-align:right}
+label{display:block;font-size:13px;font-weight:bold;margin:15px 0 7px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;background:white;font-size:14px}
+button{cursor:pointer}
+.btn{width:100%;border:0;padding:14px;border-radius:9px;color:white;font-size:15px;font-weight:bold;margin-top:15px}
+.green{background:#16a34a}
+.blue{background:#174ea6}
+.grey{background:#e2e8f0;color:#334155;border:0;padding:11px;border-radius:8px;font-weight:bold;margin-top:12px}
+button:disabled{opacity:.5}
+.message{display:block;padding:12px;background:#eff6ff;color:#1d4ed8;border-radius:8px;margin-bottom:15px;font-size:13px;overflow-wrap:anywhere}
+.error{background:#fee2e2;color:#991b1b}
+.hidden{display:none!important}
+.other{display:none}
+.material{display:grid;grid-template-columns:1fr 85px 38px;gap:7px;margin-bottom:9px}
+.material input{min-width:0}
+.remove{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;font-size:20px}
+.badge{display:inline-block;padding:6px 10px;background:#dcfce7;color:#15803d;border-radius:20px;font-size:11px;font-weight:bold}
+.history{border:1px solid #e2e8f0;border-radius:9px;padding:13px;margin-top:10px;font-size:13px;overflow-wrap:anywhere}
+.history p{color:#64748b;margin-top:6px;line-height:1.5}
+.clearance{margin-bottom:12px}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <div class="logo">FleetTrack</div>
+    <a href="driver.html">← Dashboard</a>
+</header>
+
+<div class="card">
+    <h2>Trip Management</h2>
+    <p class="muted">Create and manage your daily vehicle trips.</p>
+    <div class="info"><span>Driver</span><span id="driverName">Loading...</span></div>
+    <div class="info"><span>Vehicle</span><span id="vehicleNumber">Loading...</span></div>
+    <div class="info"><span>Duty Status</span><span id="dutyStatus">Loading...</span></div>
+</div>
+
+<div id="message" class="message">Connecting to FleetTrack...</div>
+
+<div class="card" id="newTripCard">
+    <h3>Start New Trip</h3>
+
+    <label>FROM Company</label>
+    <select id="source">
+        <option value="">Select source company</option>
+        <option>Endurance</option>
+        <option>Krishna Coating</option>
+        <option>S.S. Industries</option>
+        <option>Tulja Enterprises</option>
+        <option>Parvati Industries</option>
+        <option>Prayag Industries</option>
+        <option>Suntek</option>
+        <option>Subham</option>
+        <option>Chetak</option>
+        <option value="Other">Other</option>
+    </select>
+    <div id="sourceOtherBox" class="other">
+        <label>Source company name</label>
+        <input id="sourceOther" placeholder="Enter company name">
+    </div>
+
+    <label>TO Company</label>
+    <select id="destination">
+        <option value="">Select destination company</option>
+        <option>Endurance</option>
+        <option>Krishna Coating</option>
+        <option>S.S. Industries</option>
+        <option>Tulja Enterprises</option>
+        <option>Parvati Industries</option>
+        <option>Prayag Industries</option>
+        <option>Suntek</option>
+        <option>Subham</option>
+        <option>Chetak</option>
+        <option value="Other">Other</option>
+    </select>
+    <div id="destinationOtherBox" class="other">
+        <label>Destination company name</label>
+        <input id="destinationOther" placeholder="Enter company name">
+    </div>
+
+    <label>Expected duration (minutes)</label>
+    <input type="number" id="expected" min="1" placeholder="Example: 60">
+
+    <label>Materials and quantities</label>
+    <div id="materials"></div>
+    <button type="button" class="grey" id="addMaterial">+ Add Material</button>
+
+    <button type="button" class="btn green" id="startTrip" disabled>Start Trip</button>
+    <p class="muted" style="margin-top:9px">You must be on duty to start a trip.</p>
+</div>
+
+<div class="card hidden" id="activeCard">
+    <h3>Current Active Trip</h3>
+    <span class="badge">TRIP ACTIVE</span>
+    <div class="info"><span>Route</span><span id="route">--</span></div>
+    <div class="info"><span>Started</span><span id="started">--</span></div>
+    <div class="info"><span>Expected duration</span><span id="expectedDisplay">--</span></div>
+    <div class="info"><span>Elapsed time</span><span id="elapsed">--</span></div>
+
+    <h3 style="margin-top:20px">Clearances</h3>
+
+    <div class="clearance">
+        <label>Paper Clearance</label>
+        <select id="paper">
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="not_applicable">Not Applicable</option>
+        </select>
+    </div>
+
+    <div class="clearance">
+        <label>Security Clearance</label>
+        <select id="security">
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="not_applicable">Not Applicable</option>
+        </select>
+    </div>
+
+    <div class="clearance">
+        <label>Gate Exit Clearance</label>
+        <select id="gate">
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="not_applicable">Not Applicable</option>
+        </select>
+    </div>
+
+    <button class="btn blue" id="completeTrip">Complete Trip</button>
+    <p class="muted" style="margin-top:8px">All three clearances must be completed or marked not applicable.</p>
+</div>
+
+<div class="card">
+    <h3>My Trip History</h3>
+    <div id="history">Loading history...</div>
+</div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let user = null;
+let vehicle = null;
+let attendance = null;
+let activeTrip = null;
+let timer = null;
+
+function message(text, isError=false) {
+    $("message").textContent = text;
+    $("message").className = isError ? "message error" : "message";
+}
+
+function localDate() {
+    const d = new Date();
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function formatDate(value) {
+    if (!value) return "--";
+    return new Date(value).toLocaleString("en-IN");
+}
+
+function getCompany(selectId,inputId) {
+    const value = $(selectId).value;
+    return value === "Other" ? $(inputId).value.trim() : value;
+}
+
+function updateOther() {
+    $("sourceOtherBox").style.display = $("source").value==="Other" ? "block":"none";
+    $("destinationOtherBox").style.display = $("destination").value==="Other" ? "block":"none";
+}
+
+$("source").addEventListener("change",updateOther);
+$("destination").addEventListener("change",updateOther);
+
+function addMaterial(name="",quantity="") {
+    const row = document.createElement("div");
+    row.className = "material";
+
+    const n = document.createElement("input");
+    n.placeholder = "Material name";
+    n.value = name;
+    n.className = "materialName";
+
+    const q = document.createElement("input");
+    q.type = "number";
+    q.min = "1";
+    q.placeholder = "Qty";
+    q.value = quantity;
+    q.className = "materialQty";
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove";
+    remove.textContent = "×";
+    remove.onclick = () => row.remove();
+
+    row.append(n,q,remove);
+    $("materials").appendChild(row);
+}
+
+$("addMaterial").addEventListener("click",()=>addMaterial());
+
+addMaterial("Bubble Bag");
+addMaterial("Bins");
+addMaterial("PP Box");
+addMaterial("Pallet");
+
+function readMaterials() {
+    const result = [];
+
+    document.querySelectorAll(".material").forEach(row=>{
+        const name = row.querySelector(".materialName").value.trim();
+        const quantity = row.querySelector(".materialQty").value;
+
+        if (!name && !quantity) return;
+        if (!name || !quantity || Number(quantity)<=0) {
+            throw new Error("Check every material name and quantity.");
+        }
+
+        result.push({name,quantity:Number(quantity)});
+    });
+
+    if (!result.length) throw new Error("Add at least one material.");
+    return result;
+}
+
+async function loadPage() {
+    try {
+        if (typeof supabaseClient === "undefined") {
+            throw new Error("Supabase client not found. Check supabase-config.js and script loading.");
+        }
+
+        const {data: authData,error: authError} =
+            await supabaseClient.auth.getUser();
+
+        if (authError) throw authError;
+        if (!authData.user) {
+            location.href = "driver-login.html";
+            return;
+        }
+
+        user = authData.user;
+
+        message("Loading driver profile...");
+
+        const {data: profile,error: profileError} =
+            await supabaseClient.from("profiles")
+            .select("id,full_name,role")
+            .eq("id",user.id).single();
+
+        if (profileError) throw profileError;
+        if (profile.role !== "driver") throw new Error("This account is not a driver.");
+
+        $("driverName").textContent = profile.full_name || "Driver";
+
+        message("Loading assigned vehicle...");
+
+        const {data: assignment,error: assignmentError} =
+            await supabaseClient.from("vehicle_assignments")
+            .select("vehicle_id,vehicles(id,registration_number,vehicle_type)")
+            .eq("driver_id",user.id)
+            .is("ended_at",null)
+            .maybeSingle();
+
+        if (assignmentError) throw assignmentError;
+        if (!assignment || !assignment.vehicles) {
+            throw new Error("No active vehicle assignment found.");
+        }
+
+        vehicle = assignment.vehicles;
+        $("vehicleNumber").textContent = vehicle.registration_number;
+
+        message("Checking today's duty...");
+
+        const {data: duty,error: dutyError} =
+            await supabaseClient.from("attendance")
+            .select("*")
+            .eq("driver_id",user.id)
+            .eq("attendance_date",localDate())
+            .maybeSingle();
+
+        if (dutyError) throw dutyError;
+
+        attendance = duty;
+
+        if (!duty || !duty.arrival_time) {
+            $("dutyStatus").textContent = "Not Started";
+        } else if (duty.departure_time) {
+            $("dutyStatus").textContent = "Duty Completed";
+        } else {
+            $("dutyStatus").textContent = "On Duty";
+        }
+
+        message("Checking active trip...");
+        await loadActiveTrip();
+
+        message("Loading trip history...");
+        await loadHistory();
+
+        message("Trip management loaded successfully.");
+
+    } catch (error) {
+        console.error("FleetTrack loading error:",error);
+        message("Loading error: "+(error.message || String(error)),true);
+        $("startTrip").disabled = true;
+    }
+}
+
+async function loadActiveTrip() {
+    const {data,error} = await supabaseClient
+        .from("trips")
+        .select("*")
+        .eq("driver_id",user.id)
+        .eq("trip_status","active")
+        .maybeSingle();
+
+    if (error) throw error;
+
+    activeTrip = data;
+
+    if (activeTrip) {
+        $("newTripCard").classList.add("hidden");
+        $("activeCard").classList.remove("hidden");
+
+        $("route").textContent =
+            activeTrip.source_company+" → "+activeTrip.destination_company;
+        $("started").textContent = formatDate(activeTrip.started_at);
+        $("expectedDisplay").textContent =
+            activeTrip.expected_duration_minutes+" minutes";
+
+        $("paper").value = activeTrip.paper_clearance_status;
+        $("security").value = activeTrip.security_clearance_status;
+        $("gate").value = activeTrip.gate_exit_clearance_status;
+
+        updateElapsed();
+        if (timer) clearInterval(timer);
+        timer = setInterval(updateElapsed,30000);
+
+    } else {
+        $("activeCard").classList.add("hidden");
+        $("newTripCard").classList.remove("hidden");
+
+        $("startTrip").disabled =
+            !(attendance && attendance.arrival_time && !attendance.departure_time);
+
+        if (timer) clearInterval(timer);
+    }
+}
+
+function updateElapsed() {
+    if (!activeTrip) return;
+    const minutes = Math.max(0,Math.floor(
+        (Date.now()-new Date(activeTrip.started_at).getTime())/60000
+    ));
+    $("elapsed").textContent = minutes+" minutes";
+}
+
+$("startTrip").addEventListener("click",async()=>{
+    try {
+        $("startTrip").disabled = true;
+
+        if (!attendance || !attendance.arrival_time || attendance.departure_time) {
+            throw new Error("You must be on duty to start a trip.");
+        }
+
+        const source = getCompany("source","sourceOther");
+        const destination = getCompany("destination","destinationOther");
+        const expected = Number($("expected").value);
+        const materials = readMaterials();
+
+        if (!source || !destination) throw new Error("Select both companies.");
+        if (source.toLowerCase()===destination.toLowerCase()) {
+            throw new Error("Source and destination cannot be the same.");
+        }
+        if (!Number.isInteger(expected) || expected<=0) {
+            throw new Error("Enter a valid expected duration in minutes.");
+        }
+
+        message("Saving your trip...");
+
+        const {data,error} = await supabaseClient.from("trips")
+        .insert({
+            driver_id:user.id,
+            vehicle_id:vehicle.id,
+            source_company:source,
+            destination_company:destination,
+            destination:destination,
+            expected_duration_minutes:expected,
+            materials:materials,
+            started_at:new Date().toISOString(),
+            trip_status:"active"
+        }).select().single();
+
+        if (error) throw error;
+
+        activeTrip = data;
+        await loadActiveTrip();
+        await loadHistory();
+        message("Trip started successfully.");
+
+    } catch(error) {
+        console.error(error);
+        message("Start trip error: "+error.message,true);
+        await loadActiveTrip();
+    }
+});
+
+async function saveClearance(selectId,statusColumn,timeColumn) {
+    if (!activeTrip) return;
+
+    const status = $(selectId).value;
+    const update = {};
+    update[statusColumn] = status;
+    update[timeColumn] = status==="completed" ? new Date().toISOString() : null;
+
+    const {data,error} = await supabaseClient.from("trips")
+        .update(update)
+        .eq("id",activeTrip.id)
+        .eq("driver_id",user.id)
+        .select().single();
+
+    if (error) {
+        message("Clearance error: "+error.message,true);
+        await loadActiveTrip();
+        return;
+    }
+
+    activeTrip = data;
+    message("Clearance saved.");
+}
+
+$("paper").addEventListener("change",()=>saveClearance("paper","paper_clearance_status","paper_clearance_at"));
+$("security").addEventListener("change",()=>saveClearance("security","security_clearance_status","security_clearance_at"));
+$("gate").addEventListener("change",()=>saveClearance("gate","gate_exit_clearance_status","gate_exit_clearance_at"));
+
+$("completeTrip").addEventListener("click",async()=>{
+    try {
+        $("completeTrip").disabled = true;
+
+        if (!activeTrip) throw new Error("No active trip found.");
+
+        const statuses = [$("paper").value,$("security").value,$("gate").value];
+
+        if (statuses.includes("pending")) {
+            throw new Error("Update all three clearances before completing the trip.");
+        }
+
+        message("Completing trip...");
+
+        const end = new Date();
+        const duration = Math.max(0,Math.floor(
+            (end.getTime()-new Date(activeTrip.started_at).getTime())/60000
+        ));
+
+        const {error} = await supabaseClient.from("trips")
+        .update({
+            completed_at:end.toISOString(),
+            total_duration_minutes:duration,
+            trip_status:"completed"
+        })
+        .eq("id",activeTrip.id)
+        .eq("driver_id",user.id);
+
+        if (error) throw error;
+
+        activeTrip = null;
+        await loadActiveTrip();
+        await loadHistory();
+
+        message("Trip completed. Duration: "+duration+" minutes.");
+
+    } catch(error) {
+        message("Complete trip error: "+error.message,true);
+    } finally {
+        $("completeTrip").disabled = false;
+    }
+});
+
+async function loadHistory() {
+    const {data,error} = await supabaseClient.from("trips")
+        .select("*")
+        .eq("driver_id",user.id)
+        .order("started_at",{ascending:false})
+        .limit(30);
+
+    if (error) throw error;
+
+    const history = $("history");
+    history.innerHTML = "";
+
+    if (!data || data.length===0) {
+        history.textContent = "No trips recorded yet.";
+        return;
+    }
+
+    data.forEach(trip=>{
+        const box = document.createElement("div");
+        box.className = "history";
+
+        const title = document.createElement("strong");
+        title.textContent = trip.source_company+" → "+trip.destination_company;
+
+        const status = document.createElement("p");
+        status.textContent = "Status: "+trip.trip_status;
+
+        const started = document.createElement("p");
+        started.textContent = "Started: "+formatDate(trip.started_at);
+
+        const completed = document.createElement("p");
+        completed.textContent = "Completed: "+formatDate(trip.completed_at);
+
+        const duration = document.createElement("p");
+        duration.textContent = "Duration: "+
+            (trip.total_duration_minutes==null ? "Pending" : trip.total_duration_minutes+" minutes");
+
+        const material = document.createElement("p");
+        material.textContent = "Materials: "+
+            (Array.isArray(trip.materials) ?
+            trip.materials.map(m=>m.name+" ("+m.quantity+")").join(", ") : "None");
+
+        const clearances = document.createElement("p");
+        clearances.textContent =
+            "Paper: "+trip.paper_clearance_status+
+            " | Security: "+trip.security_clearance_status+
+            " | Gate: "+trip.gate_exit_clearance_status;
+
+        box.append(title,status,started,completed,duration,material,clearances);
+        history.appendChild(box);
+    });
+}
+
+loadPage();
+</script>
+</body>
+</html>
