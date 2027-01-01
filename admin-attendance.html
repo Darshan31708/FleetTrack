@@ -1,0 +1,562 @@
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  
+<title>FleetTrack | Attendance</title>  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  <script src="supabase-config.js"></script>  <style>  
+* {  
+    box-sizing: border-box;  
+    margin: 0;  
+    padding: 0;  
+    font-family: Arial, sans-serif;  
+}  
+  
+body {  
+    background: #f3f6fb;  
+    color: #1e293b;  
+    padding: 16px;  
+}  
+  
+header {  
+    display: flex;  
+    justify-content: space-between;  
+    align-items: center;  
+    gap: 10px;  
+    margin-bottom: 20px;  
+}  
+  
+h1 {  
+    font-size: 23px;  
+}  
+  
+.subtitle {  
+    color: #64748b;  
+    font-size: 13px;  
+    margin-top: 5px;  
+}  
+  
+button, input, select {  
+    padding: 11px;  
+    border: 1px solid #dbe2ea;  
+    border-radius: 8px;  
+    background: white;  
+    font-size: 14px;  
+}  
+  
+button {  
+    cursor: pointer;  
+}  
+  
+.primary {  
+    background: #2563eb;  
+    color: white;  
+    border: none;  
+}  
+  
+.stats {  
+    display: grid;  
+    grid-template-columns: repeat(2, 1fr);  
+    gap: 12px;  
+    margin-bottom: 20px;  
+}  
+  
+.stat, .panel {  
+    background: white;  
+    border-radius: 12px;  
+    padding: 16px;  
+    box-shadow: 0 2px 8px #00000008;  
+}  
+  
+.stat p {  
+    color: #64748b;  
+    font-size: 12px;  
+}  
+  
+.stat h2 {  
+    font-size: 25px;  
+    margin-top: 7px;  
+}  
+  
+.panel {  
+    margin-bottom: 16px;  
+}  
+  
+.panel h2 {  
+    font-size: 17px;  
+    margin-bottom: 15px;  
+}  
+  
+.driver-card {  
+    padding: 13px 0;  
+    border-bottom: 1px solid #e5e7eb;  
+}  
+  
+.driver-card:last-child {  
+    border-bottom: none;  
+}  
+  
+.driver-heading {  
+    display: flex;  
+    justify-content: space-between;  
+    gap: 10px;  
+    align-items: center;  
+    margin-bottom: 9px;  
+}  
+  
+.driver-name {  
+    font-weight: bold;  
+}  
+  
+.status {  
+    font-size: 11px;  
+    padding: 6px 9px;  
+    border-radius: 20px;  
+}  
+  
+.on-duty {  
+    background: #dcfce7;  
+    color: #166534;  
+}  
+  
+.completed {  
+    background: #e0e7ff;  
+    color: #3730a3;  
+}  
+  
+.not-started {  
+    background: #f1f5f9;  
+    color: #475569;  
+}  
+  
+.incomplete {  
+    background: #fef3c7;  
+    color: #92400e;  
+}  
+  
+.info {  
+    display: grid;  
+    grid-template-columns: 1fr 1fr;  
+    gap: 10px;  
+    font-size: 13px;  
+    color: #334155;  
+}  
+  
+.info small {  
+    display: block;  
+    color: #64748b;  
+    margin-bottom: 4px;  
+}  
+  
+.search-area {  
+    display: grid;  
+    gap: 10px;  
+    margin-bottom: 14px;  
+}  
+  
+.history-card {  
+    border-bottom: 1px solid #e5e7eb;  
+    padding: 13px 0;  
+}  
+  
+.history-card:last-child {  
+    border-bottom: none;  
+}  
+  
+.history-date {  
+    font-weight: bold;  
+    margin-bottom: 10px;  
+}  
+  
+.message {  
+    color: #64748b;  
+    text-align: center;  
+    padding: 18px;  
+    font-size: 13px;  
+}  
+  
+.error {  
+    color: #b91c1c;  
+}  
+  
+@media (min-width: 650px) {  
+    .stats {  
+        grid-template-columns: repeat(4, 1fr);  
+    }  
+  
+    .search-area {  
+        grid-template-columns: 1fr 1fr;  
+    }  
+}  
+</style>  </head>  <body>  <header>  
+    <div>  
+        <h1>Attendance</h1>  
+        <p class="subtitle">FleetTrack Admin Panel</p>  
+    </div>  <button class="primary" onclick="loadAttendance()">  
+    Refresh  
+</button>
+
+</header>  <section class="stats">  
+    <div class="stat">  
+        <p>On Duty Today</p>  
+        <h2 id="onDutyCount">0</h2>  
+    </div>  <div class="stat">  
+    <p>Duty Completed</p>  
+    <h2 id="completedCount">0</h2>  
+</div>  
+
+<div class="stat">  
+    <p>Not Started</p>  
+    <h2 id="notStartedCount">0</h2>  
+</div>  
+
+<div class="stat">  
+    <p>Total Drivers</p>  
+    <h2>5</h2>  
+</div>
+
+</section>  <section class="panel">  
+    <h2>Today's Attendance</h2>  
+    <div id="todayList" class="message">  
+        Loading today's attendance...  
+    </div>  
+</section>  <section class="panel">  
+    <h2>Individual Driver History</h2>  <div class="search-area">  
+    <input  
+        type="text"  
+        id="driverSearch"  
+        placeholder="Search driver by name..."  
+        oninput="searchDriver()"  
+    >  
+
+    <select id="driverSelect" onchange="selectDriver()">  
+        <option value="">Select a driver</option>  
+    </select>  
+</div>  
+
+<div id="historyList" class="message">  
+    Select a driver to view their complete attendance history.  
+</div>
+
+</section>  <script>  
+const driverNames = [  
+    "Santosh",  
+    "Gautam",  
+    "Manohare",  
+    "Prabhu",  
+    "Narayan"  
+];  
+  
+let drivers = [];  
+let attendanceRecords = [];  
+let selectedDriverId = null;  
+  
+function escapeHTML(value) {  
+    return String(value ?? "").replace(/[&<>"']/g, char => ({  
+        "&": "&amp;",  
+        "<": "&lt;",  
+        ">": "&gt;",  
+        '"': "&quot;",  
+        "'": "&#39;"  
+    })[char]);  
+}  
+  
+function localDateString() {  
+    const now = new Date();  
+    const year = now.getFullYear();  
+    const month = String(now.getMonth() + 1).padStart(2, "0");  
+    const day = String(now.getDate()).padStart(2, "0");  
+    return `${year}-${month}-${day}`;  
+}  
+  
+function formatDate(value) {  
+    if (!value) return "Not recorded";  
+  
+    return new Date(value).toLocaleDateString("en-IN", {  
+        day: "2-digit",  
+        month: "short",  
+        year: "numeric"  
+    });  
+}  
+  
+function formatTime(value) {  
+    if (!value) return "Not recorded";  
+  
+    return new Date(value).toLocaleTimeString("en-IN", {  
+        hour: "2-digit",  
+        minute: "2-digit",  
+        hour12: true  
+    });  
+}  
+  
+function getStatus(record) {  
+    if (!record) {  
+        return {  
+            text: "Not Started",  
+            className: "not-started"  
+        };  
+    }  
+  
+    if (record.departure_time) {  
+        return {  
+            text: "Duty Completed",  
+            className: "completed"  
+        };  
+    }  
+  
+    if (record.arrival_time) {  
+        return {  
+            text: "On Duty",  
+            className: "on-duty"  
+        };  
+    }  
+  
+    return {  
+        text: "Incomplete",  
+        className: "incomplete"  
+    };  
+}  
+  
+async function checkAdmin() {  
+    const {  
+        data: { user },  
+        error  
+    } = await supabaseClient.auth.getUser();  
+  
+    if (error || !user) {  
+        window.location.href = "admin-login.html";  
+        return false;  
+    }  
+  
+    const { data: profile, error: profileError } =  
+        await supabaseClient  
+        .from("profiles")  
+        .select("role")  
+        .eq("id", user.id)  
+        .single();  
+  
+    if (profileError || !profile || profile.role !== "admin") {  
+        alert("Admin access only.");  
+        window.location.href = "index.html";  
+        return false;  
+    }  
+  
+    return true;  
+}  
+  
+async function loadAttendance() {  
+    const todayList = document.getElementById("todayList");  
+  
+    todayList.textContent = "Loading attendance...";  
+  
+    try {  
+        const { data: profiles, error: profileError } =  
+            await supabaseClient  
+            .from("profiles")  
+            .select("id, full_name")  
+            .eq("role", "driver");  
+  
+        if (profileError) throw profileError;  
+  
+        drivers = (profiles || []).filter(driver =>  
+            driverNames.includes(driver.full_name)  
+        );  
+  
+        const { data: records, error: attendanceError } =  
+            await supabaseClient  
+            .from("attendance")  
+            .select("*")  
+            .order("attendance_date", { ascending: false });  
+  
+        if (attendanceError) throw attendanceError;  
+  
+        attendanceRecords = records || [];  
+  
+        loadDriverDropdown();  
+        renderTodayAttendance();  
+  
+        if (selectedDriverId) {  
+            renderDriverHistory(selectedDriverId);  
+        }  
+  
+    } catch (error) {  
+        todayList.innerHTML =  
+            '<span class="error">Loading error: ' +  
+            escapeHTML(error.message) + '</span>';  
+    }  
+}  
+  
+function loadDriverDropdown() {  
+    const select = document.getElementById("driverSelect");  
+  
+    select.innerHTML =  
+        '<option value="">Select a driver</option>';  
+  
+    drivers.forEach(driver => {  
+        const option = document.createElement("option");  
+        option.value = driver.id;  
+        option.textContent = driver.full_name;  
+        select.appendChild(option);  
+    });  
+  
+    if (selectedDriverId &&  
+        drivers.some(d => d.id === selectedDriverId)) {  
+        select.value = selectedDriverId;  
+    }  
+}  
+  
+function renderTodayAttendance() {  
+    const today = localDateString();  
+  
+    let onDuty = 0;  
+    let completed = 0;  
+    let notStarted = 0;  
+  
+    const html = drivers.map(driver => {  
+        const record = attendanceRecords.find(item =>  
+            item.driver_id === driver.id &&  
+            item.attendance_date === today  
+        );  
+  
+        const status = getStatus(record);  
+  
+        if (status.text === "On Duty") onDuty++;  
+        else if (status.text === "Duty Completed") completed++;  
+        else notStarted++;  
+  
+        return `  
+        <div class="driver-card">  
+            <div class="driver-heading">  
+                <span class="driver-name">  
+                    ${escapeHTML(driver.full_name)}  
+                </span>  
+                <span class="status ${status.className}">  
+                    ${status.text}  
+                </span>  
+            </div>  
+  
+            <div class="info">  
+                <div>  
+                    <small>Arrival Time</small>  
+                    ${formatTime(record?.arrival_time)}  
+                </div>  
+  
+                <div>  
+                    <small>Departure Time</small>  
+                    ${formatTime(record?.departure_time)}  
+                </div>  
+            </div>  
+        </div>  
+        `;  
+    }).join("");  
+  
+    document.getElementById("onDutyCount").textContent = onDuty;  
+    document.getElementById("completedCount").textContent = completed;  
+    document.getElementById("notStartedCount").textContent = notStarted;  
+  
+    document.getElementById("todayList").innerHTML =  
+        html || '<div class="message">No drivers found.</div>';  
+}  
+  
+function searchDriver() {  
+    const query = document.getElementById("driverSearch")  
+        .value.trim().toLowerCase();  
+  
+    const select = document.getElementById("driverSelect");  
+  
+    const matches = drivers.filter(driver =>  
+        driver.full_name.toLowerCase().includes(query)  
+    );  
+  
+    select.innerHTML =  
+        '<option value="">Select a driver</option>';  
+  
+    matches.forEach(driver => {  
+        const option = document.createElement("option");  
+        option.value = driver.id;  
+        option.textContent = driver.full_name;  
+        select.appendChild(option);  
+    });  
+  
+    if (matches.length === 1 && query.length > 0) {  
+        select.value = matches[0].id;  
+        selectDriver();  
+    }  
+}  
+  
+function selectDriver() {  
+    const id = document.getElementById("driverSelect").value;  
+  
+    selectedDriverId = id || null;  
+  
+    if (!id) {  
+        document.getElementById("historyList").innerHTML =  
+            "Select a driver to view their complete attendance history.";  
+        return;  
+    }  
+  
+    renderDriverHistory(id);  
+}  
+  
+function renderDriverHistory(driverId) {  
+    const historyList = document.getElementById("historyList");  
+  
+    const driver = drivers.find(d => d.id === driverId);  
+  
+    if (!driver) return;  
+  
+    const history = attendanceRecords  
+        .filter(record => record.driver_id === driverId)  
+        .sort((a, b) =>  
+            b.attendance_date.localeCompare(a.attendance_date)  
+        );  
+  
+    if (history.length === 0) {  
+        historyList.innerHTML =  
+            '<div class="message">No attendance history found for ' +  
+            escapeHTML(driver.full_name) + '.</div>';  
+        return;  
+    }  
+  
+    historyList.innerHTML = `  
+        <h3 style="font-size:15px;margin-bottom:10px;">  
+            ${escapeHTML(driver.full_name)} — Full History  
+        </h3>  
+        ${history.map(record => {  
+            const status = getStatus(record);  
+  
+            return `  
+            <div class="history-card">  
+                <div class="driver-heading">  
+                    <div class="history-date">  
+                        ${formatDate(record.attendance_date)}  
+                    </div>  
+                    <span class="status ${status.className}">  
+                        ${status.text}  
+                    </span>  
+                </div>  
+  
+                <div class="info">  
+                    <div>  
+                        <small>Arrival</small>  
+                        ${formatTime(record.arrival_time)}  
+                    </div>  
+  
+                    <div>  
+                        <small>Departure</small>  
+                        ${formatTime(record.departure_time)}  
+                    </div>  
+                </div>  
+            </div>  
+            `;  
+        }).join("")}  
+    `;  
+}  
+  
+(async function init() {  
+    const allowed = await checkAdmin();  
+  
+    if (!allowed) return;  
+  
+    await loadAttendance();  
+})();  
+</script>  </body>  
+</html>
