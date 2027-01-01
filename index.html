@@ -235,6 +235,20 @@ footer {
     FleetTrack © 2026 | Fleet Management System
 </footer>
 
+    <script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+            .then(registration => {
+                console.log("FleetTrack Service Worker registered");
+            })
+            .catch(error => {
+                console.error("Service Worker error:", error);
+            });
+    });
+}
+    </script>
+    
 </body>
 </html>
 
